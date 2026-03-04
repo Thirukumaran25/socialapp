@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="bg-gray-100 min-h-screen py-8">
+    <div class="max-w-2xl mx-auto px-4">
+        
+        <div class="bg-white rounded-t-[2rem] p-4 border-b border-gray-100 flex items-center gap-4 shadow-sm">
+            <a href="{% url 'inbox' %}" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>
+            </a>
+            
+            {% if other_profile.profile_picture %}
+                <img src="{{ other_profile.profile_picture.url }}" class="w-10 h-10 rounded-full object-cover">
+            {% else %}
+                <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center font-bold text-blue-600 uppercase">
+                    {{ other_user.username|slice:":1" }}
+                </div>
+            {% endif %}
+
+            <div>
+                <h3 class="font-bold text-gray-900 leading-none">
+                    {{ other_profile.full_name|default:other_user.username }}
+                </h3>
+                <span class="text-[10px] text-green-500 font-bold uppercase tracking-wider">Online</span>
+            </div>
+        </div>
+
+        <div id="chat-box" class="bg-white h-[500px] overflow-y-auto p-6 space-y-4 flex flex-col">
+            {% for msg in chat_messages %}
+                <div class="max-w-[80%] p-3 rounded-2xl text-sm shadow-sm 
+                    {% if msg.sender == request.user %}
+                        self-end bg-blue-600 text-white rounded-tr-none
+                    {% else %}
+                        self-start bg-gray-100 text-gray-800 rounded-tl-none
+                    {% endif %}">
+                    {{ msg.content }}
+                    <div class="text-[9px] mt-1 opacity-70 text-right">
+                        {{ msg.timestamp|date:"g:i A" }}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="bg-white rounded-b-[2rem] p-4 border-t border-gray-100 shadow-sm">
+            <div class="flex gap-2">
+                <input type="text" id="chat-input" placeholder="Type a message..." 
+                    class="w-full p-3 bg-gray-50 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition text-sm">
+                <button onclick="sendReply()" class="bg-blue-600 text-white p-3 rounded-xl hover:bg-blue-700 transition">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path></svg>
+                </button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+const chatBox = document.getElementById('chat-box');
+chatBox.scrollTop = chatBox.scrollHeight;
+
+function sendReply() {
+    const input = document.getElementById('chat-input');
+    const content = input.value.trim();
+    if (!content) return;
+
+    fetch('{% url "send_message_ajax" other_user.id %}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+        body: JSON.stringify({ message: content })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        }
+    });
+}
+
+document.getElementById('chat-input').addEventListener("keypress", (e) => {
+    if (e.key === "Enter") sendReply();
+});
+</script>
+{% endblock %}

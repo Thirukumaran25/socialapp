@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10">
+    <div class="mb-12 sm:mb-20">
+            <div class="flex items-center justify-between relative">
+                
+                <div class="flex flex-col items-center relative z-10">
+                    <div class="rounded-full h-10 w-10 sm:h-12 sm:w-12 bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <span class=" sm:block absolute top-14 text-[10px] font-black uppercase tracking-widest text-blue-600 whitespace-nowrap">Plan</span>
+                </div>
+
+                <div class="flex-1 border-t-2 sm:border-t-4 border-dashed border-blue-600 mx-1 sm:mx-4"></div>
+
+                <div class="flex flex-col items-center relative z-10">
+                    <div class="rounded-full h-10 w-10 sm:h-12 sm:w-12 bg-blue-600 flex items-center justify-center text-white shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <span class=" sm:block absolute top-14 text-[10px] font-black uppercase tracking-widest text-blue-600 whitespace-nowrap">Billing</span>
+                </div>
+
+                <div class="flex-1 border-t-2 sm:border-t-4 border-dashed border-blue-600 mx-1 sm:mx-4"></div>
+
+                <div class="flex flex-col items-center relative z-10">
+                    <div class="rounded-full h-10 w-10 sm:h-12 sm:w-12 bg-blue-600 flex items-center justify-center text-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <span class=" sm:block absolute top-14 text-[10px] font-black uppercase tracking-widest text-blue-600 whitespace-nowrap">Payment</span>
+                </div>
+
+                <div class="flex-1 border-t-2 sm:border-t-4 border-dashed border-gray-600 mx-1 sm:mx-4"></div>
+
+                <div class="flex flex-col items-center relative z-10">
+                    <div class="rounded-full h-10 w-10 sm:h-12 sm:w-12 bg-gray-600 flex items-center justify-center text-white ring-4 ring-blue-50">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <span class="sm:block absolute top-14 text-[10px] font-black uppercase tracking-widest text-gray-600 whitespace-nowrap">Success</span>
+                </div>
+            </div>
+        </div>
+</div>
+<div class="mb-14"></div>
+
+<div class="min-h-screen bg-[#F8FAFC] py-12">
+    <div class="max-w-4xl mx-auto px-4">
+        <div class="grid md:grid-cols-3 gap-8">
+            <div class="md:col-span-2 bg-white rounded-[2rem] p-8 shadow-sm border border-gray-100">
+                <h2 class="text-2xl font-bold mb-6">Review & Pay</h2>
+                
+                <div class="space-y-4 mb-8">
+                    <div class="flex justify-between pb-4 border-b border-gray-50">
+                        <span class="text-gray-500">Plan</span>
+                        <span class="font-bold text-gray-900">ProSync Premium (Monthly)</span>
+                    </div>
+                    <div class="flex justify-between pb-4 border-b border-gray-50">
+                        <span class="text-gray-500">Billing to</span>
+                        <span class="text-right font-medium">{{ billing.full_name }}<br><small class="text-gray-400">{{ billing.city }}</small></span>
+                    </div>
+                </div>
+
+                <div class="p-6 bg-blue-50 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <p class="text-blue-600 font-bold text-lg">Total Amount</p>
+                        <p class="text-xs text-blue-400">Secure encrypted payment</p>
+                    </div>
+                    <h3 class="text-3xl font-black text-[#2563EB]">₹15,000</h3>
+                </div>
+            </div>
+
+            <div class="md:col-span-1">
+                <div class="bg-[#0F172A] rounded-[2rem] p-8 text-white text-center">
+                    <i class="fas fa-shield-check text-4xl text-blue-400 mb-4"></i>
+                    <h3 class="text-lg font-bold mb-2">Ready to Upgrade?</h3>
+                    <p class="text-gray-400 text-xs mb-8">Unlock 15 InMail credits and the Gold Badge immediately.</p>
+                    
+                    <button id="rzp-button1" class="w-full py-4 bg-[#2563EB] rounded-2xl font-bold hover:bg-blue-600 transition-all shadow-lg">
+                        Pay Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+var options = {
+    "key": "{{ razorpay_key }}",
+    "amount": "{{ amount }}",
+    "currency": "INR",
+    "name": "ProSync Premium",
+    "order_id": "{{ order_id }}",
+    "handler": function (response){
+        // Redirect to success page with GET parameters
+        window.location.href = "{% url 'payment_success' %}?payment_id=" + response.razorpay_payment_id + 
+                               "&order_id=" + response.razorpay_order_id + 
+                               "&signature=" + response.razorpay_signature;
+    },
+    "prefill": {
+        "name": "{{ billing.full_name }}",
+        "email": "{{ billing.email }}"
+    },
+    "theme": { "color": "#2563EB" }
+};
+var rzp1 = new Razorpay(options);
+document.getElementById('rzp-button1').onclick = function(e){
+    rzp1.open();
+    e.preventDefault();
+}
+</script>
+{% endblock %}

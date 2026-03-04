@@ -1,0 +1,493 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="bg-gray-100 min-h-screen pb-12 font-sans">
+    <div class="max-w-5xl mx-auto px-4 pt-8">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <div class="lg:col-span-2 space-y-2">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="px-4 sm:px-6 md:px-4 pb-6 sm:pb-8">
+                        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 mb-4">
+                            <div class="relative group flex justify-center sm:justify-start">
+                                {% if profile.profile_picture %}
+                                    <img src="{{ profile.profile_picture.url }}" 
+                                        id="profile-pic-display"
+                                        class="w-24 h-24 sm:w-28 sm:h-28 md:w-24 md:h-24 rounded-full border-4 border-white object-cover shadow-md">
+                                {% else %}
+                                    <div id="profile-pic-display"
+                                        class="w-24 h-24 sm:w-28 sm:h-28 md:w-24 md:h-24 rounded-full border-4 border-white bg-blue-100 flex items-center justify-center text-2xl sm:text-3xl font-bold text-blue-600 shadow-md">
+                                        {{ profile.full_name|slice:":1"|upper }}
+                                    </div>
+                                {% endif %}
+
+                                {% if request.user == profile.user %}
+                                <input type="file" id="ajax_photo_input" class="hidden" accept="image/*" onchange="previewAndUpload(this)">
+                                <label for="ajax_photo_input"
+                                    class="absolute bottom-0 right-0 bg-white p-2 rounded-full shadow-md cursor-pointer hover:bg-gray-50 border border-gray-200">
+                                    <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                        <path d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    </svg>
+                                </label>
+                                {% endif %}
+                            </div>
+
+                            <!-- Buttons Section -->
+                            <div class="flex flex-wrap justify-center sm:justify-end gap-2 w-full sm:w-auto">
+
+                                {% if request.user == profile.user %}
+                                    <button onclick="enableEdit()" id="edit-btn"
+                                        class="px-4 sm:px-6 py-2 border border-blue-600 text-blue-600 font-semibold rounded-full hover:bg-blue-50 transition text-sm">
+                                        Edit Profile
+                                    </button>
+
+                                    <button onclick="saveProfile()" id="save-btn"
+                                        class="hidden px-4 sm:px-6 py-2 bg-blue-600 text-white font-semibold rounded-full hover:bg-blue-700 transition text-sm">
+                                        Save Changes
+                                    </button>
+
+                                    <button onclick="cancelEdit()" id="cancel-btn"
+                                        class="hidden px-4 sm:px-6 py-2 border border-gray-300 text-gray-600 font-semibold rounded-full hover:bg-gray-50 transition text-sm">
+                                        Cancel
+                                    </button>
+
+                                {% else %}
+
+                                    {% if request.user != profile.user %}
+                                        <button id="connect-btn" onclick="toggleConnect()"
+                                            class="px-5 sm:px-8 py-2 font-bold rounded-full transition text-sm
+                                            {% if request.user in profile.user.followers.all %}
+                                                bg-gray-200 text-gray-700
+                                            {% else %}
+                                                bg-blue-600 text-white
+                                            {% endif %}">
+                                            {% if is_connected %}Connected{% else %}Connect{% endif %}
+                                        </button>
+
+                                        <button onclick="openMessageModal()"
+                                            class="px-5 sm:px-8 py-2 border-2 border-blue-600 text-blue-600 font-bold rounded-full hover:bg-blue-50 transition text-sm">
+                                            Message
+                                        </button>
+                                    {% endif %}
+
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Message Modal (Responsive) -->
+                        <div id="message-modal"
+                            class="fixed inset-0 bg-black/50 hidden items-center justify-center z-[300] p-4">
+
+                            <div class="bg-white w-full max-w-md rounded-2xl p-5 sm:p-6 shadow-2xl">
+                                <h3 class="text-lg font-bold mb-4 text-center sm:text-left">
+                                    Message {{ profile.full_name }}
+                                </h3>
+
+                                <textarea id="message-text"
+                                    placeholder="Write a message..."
+                                    class="w-full p-3 border rounded-xl h-28 sm:h-32 outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                                </textarea>
+
+                                <div class="flex justify-end gap-2 mt-4">
+                                    <button onclick="closeMessageModal()"
+                                        class="text-gray-400 font-bold px-4 text-sm">
+                                        Cancel
+                                    </button>
+                                    <button onclick="sendMessage()"
+                                        class="bg-blue-600 text-white px-6 py-2 rounded-full font-bold text-sm">
+                                        Send
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- View Mode -->
+                        <div id="view-mode" class="text-center sm:text-left">
+                            <h2 class="text-xl sm:text-2xl font-bold text-gray-900"
+                                id="display-name">
+                                {{ profile.full_name }}
+                            </h2>
+
+                            <p class="text-gray-600 text-sm"
+                            id="display-headline">
+                                {{ profile.headline }}
+                            </p>
+
+                            <p class="text-gray-500 text-sm mt-1"
+                            id="display-location" >
+                                {{ profile.location }}
+                            </p>
+                        </div>
+
+                        <!-- Edit Mode -->
+                        <div id="edit-mode" class="hidden mt-4">
+                            <form id="profile-form"
+                                class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {% csrf_token %}
+
+                                <input type="text" name="full_name" placeholder="Full Name"
+                                    value="{{ profile.full_name }}"
+                                    class="p-2 border rounded-lg w-full text-sm">
+
+                                <input type="text" name="location" placeholder="Location"
+                                    value="{{ profile.location }}"
+                                    class="p-2 border rounded-lg w-full text-sm">
+
+                                <input type="text" name="headline" placeholder="eg: Software Engineer at Google"
+                                    value="{{ profile.headline }}"
+                                    class="md:col-span-2 p-2 border rounded-lg w-full text-sm">
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-bold text-gray-900">About</h3>
+                        {% if request.user == profile.user %}
+                        <button onclick="toggleAboutEdit()" class="text-blue-600 font-semibold text-sm">Edit</button>
+                        {% endif %}
+                    </div>
+                    <div id="about-view-mode">
+                        <p class="text-gray-600 text-sm" id="display-about">{{ profile.about_text }}</p>
+                    </div>
+                    <div id="about-edit-mode" class="hidden">
+                        <textarea id="about_text_input" rows="4" class="w-full p-4 border rounded-xl">{{ profile.about_text }}</textarea>
+                        <button onclick="saveAbout()" class="mt-3 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold">Update About</button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-200">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-sm font-bold text-gray-900">Experience</h3>
+                        {% if request.user == profile.user %}
+                        <button onclick="openAddModal()" class="text-blue-600 hover:bg-blue-50 px-3 py-1 rounded-lg font-bold text-sm">Add +</button>
+                        {% endif %}
+                    </div>
+                    <div id="experience-list" class="space-y-6">
+                        {% for exp in profile.experiences.all %}
+                        <div class="flex justify-between items-start border-b border-gray-50 pb-6 last:border-0">
+                            <div class="flex gap-4">
+                                <div class="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center shrink-0 text-blue-600">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-sm text-gray-900">{{ exp.job_title }}</h4>
+                                    <p class="text-gray-600 text-sm">{{ exp.company_name }}</p>
+                                    <p class="text-gray-400 text-xs mt-1">{{ exp.start_date|date:"M Y" }} - {% if exp.is_current_role %}Present{% else %}{{ exp.end_date|date:"M Y" }}{% endif %}</p>
+                                </div>
+                            </div>
+                            {% if request.user == profile.user %}
+                            <div class="flex gap-3">
+                                <button onclick="openEditModal('{{ exp.id }}', '{{ exp.job_title }}', '{{ exp.company_name }}', '{{ exp.start_date|date:'Y-m-d' }}', '{{ exp.end_date|date:'Y-m-d' }}', '{{ exp.description|escapejs }}')" 
+                                        class="text-blue-600 text-xs font-bold hover:underline">Edit</button>
+                                <button onclick="deleteExperience('{{ exp.id }}')" class="text-red-400 text-xs font-bold hover:underline">Delete</button>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-200">
+                        <div class="flex justify-between items-center mb-4">
+                             <h3 class="text-sm font-bold text-gray-900 mb-4">Skills</h3>
+                            {% if request.user == profile.user %}
+                            <div class="flex gap-2">
+                                <input type="text" id="skill-input" placeholder="New skill..." class="w-full text-xs border rounded-lg px-2 py-1">
+                                <button onclick="addSkill()" class="bg-blue-600 text-white px-3 py-1 rounded-lg text-xs font-bold">Add</button>
+                            </div>
+                            {% endif %}
+                        </div>
+                    <div id="skills-container" class="flex flex-wrap gap-2 mb-4">
+                        {% for skill in profile.skills.all %}
+                        <span class="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-bold border border-blue-100 flex items-center gap-2">
+                            {{ skill.skill_name }}
+                            {% if request.user == profile.user %}
+                            <button onclick="deleteSkill('{{ skill.skill_name }}', this)" class="hover:text-red-600">&times;</button>
+                            {% endif %}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-200">
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4 text-center">
+                        Profile Strength
+                    </h3>
+                    <div class="w-full">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold text-gray-600">
+                                Completion
+                            </span>
+                            <span id="strength-text" class="text-sm font-bold text-gray-800">
+                                0%
+                            </span>
+                        </div>
+                        <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+                            <div id="strength-bar"
+                                class="h-full bg-blue-600 rounded-full transition-all duration-1000 ease-out"
+                                style="width: 0%">
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 py-2">Complete all profile fields to achieve full profile strength.</p>
+                </div>
+                <div class="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-200 text-center">
+                    <div class="mb-4">
+                        <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-2">
+                            <i class="fas fa-crown text-amber-600"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-gray-900">Premium Membership</h3>
+                        <p class="text-xs text-gray-500 px-2">See who viewed your profile and unlock jobs</p>
+                    </div>
+                    
+                    <a href="{% url 'plan' %}" 
+                    class="block w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-700 text-white text-sm font-bold rounded-xl hover:shadow-lg transition-all duration-300">
+                        Upgrade Premium
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="exp-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-[200] p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl">
+        <h3 id="modal-title" class="text-lg font-bold mb-4">Experience</h3>
+        <form id="exp-form" class="space-y-3">
+            {% csrf_token %}
+            <input type="hidden" name="experience_id" id="exp-id-input">
+            <input type="text" name="job_title" id="exp-title-input" placeholder="Job Title" class="w-full p-2 border rounded-lg" required>
+            <input type="text" name="company_name" id="exp-company-input" placeholder="Company" class="w-full p-2 border rounded-lg" required>
+            <div class="grid grid-cols-2 gap-2">
+                <input type="date" name="start_date" id="exp-start-input" class="p-2 border rounded-lg text-xs" required>
+                <input type="date" name="end_date" id="exp-end-input" class="p-2 border rounded-lg text-xs">
+            </div>
+            <textarea name="description" id="exp-desc-input" placeholder="Responsibilities..." class="w-full p-2 border rounded-lg text-sm" rows="3"></textarea>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeExpModal()" class="text-gray-400 font-bold px-4">Cancel</button>
+                <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-full font-bold">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// --- CORE UTILS ---
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// --- DYNAMIC STRENGTH ---
+function updateStrength(percent) {
+    const bar = document.getElementById("strength-bar");
+    const text = document.getElementById("strength-text");
+
+    bar.style.width = percent + "%";
+    text.innerText = percent + "%";
+}
+window.onload = () => updateStrength({{ profile.get_strength }});
+
+// --- EXPERIENCE MODAL LOGIC ---
+function openAddModal() {
+    document.getElementById('modal-title').innerText = "Add Experience";
+    document.getElementById('exp-form').reset();
+    document.getElementById('exp-id-input').value = "";
+    document.getElementById('exp-modal').classList.replace('hidden', 'flex');
+}
+
+function openEditModal(id, title, company, start, end, desc) {
+    document.getElementById('modal-title').innerText = "Edit Experience";
+    document.getElementById('exp-id-input').value = id;
+    document.getElementById('exp-title-input').value = title;
+    document.getElementById('exp-company-input').value = company;
+    document.getElementById('exp-start-input').value = start;
+    document.getElementById('exp-end-input').value = end === 'None' ? '' : end;
+    document.getElementById('exp-desc-input').value = desc;
+    document.getElementById('exp-modal').classList.replace('hidden', 'flex');
+}
+
+function closeExpModal() { document.getElementById('exp-modal').classList.replace('flex', 'hidden'); }
+
+
+function toggleConnect() {
+    const btn = document.getElementById('connect-btn');
+
+    fetch("{% url 'toggle_connection' profile.pk %}", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": getCookie("csrftoken")
+        }
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        if (!data.success) return;
+
+        if (data.connected) {
+            btn.innerText = "Connected";
+            btn.classList.remove('bg-blue-600', 'text-white');
+            btn.classList.add('bg-gray-200', 'text-gray-700');
+        } else {
+            btn.innerText = "Connect";
+            btn.classList.remove('bg-gray-200', 'text-gray-700');
+            btn.classList.add('bg-blue-600', 'text-white');
+        }
+    });
+}
+
+
+document.getElementById('exp-form').onsubmit = function(e) {
+    e.preventDefault();
+    fetch('{% url "save_experience_ajax" profile.pk %}', {
+        method: 'POST',
+        body: new FormData(this),
+        headers: { 'X-CSRFToken': getCookie('csrftoken') }
+    }).then(r => r.json()).then(() => location.reload());
+};
+
+function addSkill() {
+    const input = document.getElementById('skill-input');
+    fetch('{% url "add_skill_ajax" profile.pk %}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+        body: JSON.stringify({ skill_name: input.value })
+    }).then(() => location.reload());
+}
+
+function deleteSkill(name, btn) {
+    fetch('{% url "delete_skill_ajax" profile.pk %}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+        body: JSON.stringify({ skill_name: name })
+    }).then(() => btn.parentElement.remove());
+}
+
+function saveProfile() {
+    fetch('{% url "profile_update_ajax" profile.pk %}', {
+        method: 'POST',
+        body: new FormData(document.getElementById('profile-form')),
+        headers: { 'X-CSRFToken': getCookie('csrftoken') }
+    }).then(() => location.reload());
+}
+
+function saveAbout() {
+    fetch('{% url "profile_update_ajax" profile.pk %}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+        body: JSON.stringify({ about_text: document.getElementById('about_text_input').value })
+    }).then(() => location.reload());
+}
+
+
+function enableEdit() {
+    document.getElementById('view-mode').classList.add('hidden');
+    document.getElementById('edit-mode').classList.remove('hidden');
+    document.getElementById('edit-btn').classList.add('hidden');
+    document.getElementById('save-btn').classList.remove('hidden');
+    document.getElementById('cancel-btn').classList.remove('hidden');
+}
+function cancelEdit() { location.reload(); }
+function toggleAboutEdit() {
+    document.getElementById('about-view-mode').classList.toggle('hidden');
+    document.getElementById('about-edit-mode').classList.toggle('hidden');
+}
+
+function deleteExperience(expId) {
+    if (!confirm("Are you sure you want to delete this experience? This cannot be undone.")) return;
+
+    const formData = new FormData();
+    formData.append('experience_id', expId);
+    formData.append('csrfmiddlewaretoken', getCookie('csrftoken'));
+
+    fetch('{% url "delete_experience_ajax" profile.pk %}', {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-CSRFToken': getCookie('csrftoken') }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert("Error deleting experience.");
+        }
+    })
+    .catch(err => console.error("Error:", err));
+}
+
+function openMessageModal() {
+    document.getElementById('message-modal').classList.replace('hidden', 'flex');
+}
+
+function closeMessageModal() {
+    document.getElementById('message-modal').classList.replace('flex', 'hidden');
+    document.getElementById('message-text').value = "";
+}
+
+// ADD THIS MISSING FUNCTION: Handles the profile picture upload instantly
+function previewAndUpload(input) {
+    if (input.files && input.files[0]) {
+        // Preview locally
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('profile-pic-display').src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+
+        // Upload to server
+        const formData = new FormData();
+        formData.append('profile_picture', input.files[0]);
+        
+        fetch('{% url "profile_update_ajax" profile.pk %}', {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if(!data.success) alert("Error uploading image");
+        });
+    }
+}
+
+// UPDATE THIS EXISTING FUNCTION: Use profile.user.id
+function sendMessage() {
+    const text = document.getElementById('message-text').value;
+    if (!text.trim()) return;
+
+    fetch('{% url "send_message_ajax" profile.user.id %}', { // Fixed URL mapping
+        method: 'POST',
+        headers: { 
+            'Content-Type': 'application/json', 
+            'X-CSRFToken': getCookie('csrftoken') 
+        },
+        body: JSON.stringify({ message: text })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            alert("Message sent!");
+            closeMessageModal();
+        }
+    });
+}
+</script>
+{% endblock %}

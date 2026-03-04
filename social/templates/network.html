@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="bg-gray-100 min-h-screen py-8">
+    <div class="max-w-4xl mx-auto px-4">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">Network</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for p in profiles %}
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex items-center gap-4 transition hover:shadow-md">
+                
+                <a href="{% url 'profile_view' p.pk %}" class="shrink-0">
+                    {% if p.profile_picture %}
+                        <img src="{{ p.profile_picture.url }}" class="w-16 h-16 rounded-full object-cover">
+                    {% else %}
+                        <div class="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-xl font-bold text-blue-600">
+                            {{ p.full_name|slice:":1" }}
+                        </div>
+                    {% endif %}
+                </a>
+
+                <div class="flex-1 min-w-0">
+                    <a href="{% url 'profile_view' p.pk %}" class="block hover:underline">
+                        <h3 class="text-lg font-bold text-gray-900 truncate">{{ p.full_name }}</h3>
+                    </a>
+                    <p class="text-gray-500 text-sm truncate mb-3">{{ p.headline|default:"UI Developer" }}</p>
+                    
+                    <button onclick="toggleConnectNetwork('{{ p.pk }}', this)" 
+                        class="px-6 py-1 border-2 border-blue-600 text-blue-600 font-bold rounded-full text-sm hover:bg-blue-600 hover:text-white transition-all active:scale-95">
+                        {% if request.user in p.user.followers.all %}Connected{% else %}Connect{% endif %}
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleConnectNetwork(profileId, btn) {
+    fetch(`/profile/${profileId}/connect/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if(data.success) {
+            if(data.connected) { // FIXED CONDITION HERE
+                btn.innerText = "Connected";
+                btn.classList.add('bg-blue-600', 'text-white');
+            } else {
+                btn.innerText = "Connect";
+                btn.classList.remove('bg-blue-600', 'text-white');
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

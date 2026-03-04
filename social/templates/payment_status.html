@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="min-h-screen bg-[#F8FAFC] py-8 sm:py-12 px-4">
+    <div class="max-w-4xl mx-auto">
+        <div class="mb-12 sm:mb-20">
+            <div class="flex items-center justify-between relative">
+                
+                <div class="flex flex-col items-center relative z-10">
+                    <div class="rounded-full h-10 w-10 sm:h-12 sm:w-12 bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <span class=" sm:block absolute top-14 text-[10px] font-black uppercase tracking-widest text-blue-600 whitespace-nowrap">Plan</span>
+                </div>
+
+                <div class="flex-1 border-t-2 sm:border-t-4 border-dashed border-blue-600 mx-1 sm:mx-4"></div>
+
+                <div class="flex flex-col items-center relative z-10">
+                    <div class="rounded-full h-10 w-10 sm:h-12 sm:w-12 bg-blue-600 flex items-center justify-center text-white shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <span class=" sm:block absolute top-14 text-[10px] font-black uppercase tracking-widest text-blue-600 whitespace-nowrap">Billing</span>
+                </div>
+
+                <div class="flex-1 border-t-2 sm:border-t-4 border-dashed border-blue-600 mx-1 sm:mx-4"></div>
+
+                <div class="flex flex-col items-center relative z-10">
+                    <div class="rounded-full h-10 w-10 sm:h-12 sm:w-12 bg-blue-600 flex items-center justify-center text-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <span class=" sm:block absolute top-14 text-[10px] font-black uppercase tracking-widest text-blue-600 whitespace-nowrap">Payment</span>
+                </div>
+
+                <div class="flex-1 border-t-2 sm:border-t-4 border-dashed border-blue-600 mx-1 sm:mx-4"></div>
+
+                <div class="flex flex-col items-center relative z-10">
+                    <div class="rounded-full h-10 w-10 sm:h-12 sm:w-12 bg-blue-600 flex items-center justify-center text-white ring-4 ring-blue-50">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <span class="sm:block absolute top-14 text-[10px] font-black uppercase tracking-widest text-blue-600 whitespace-nowrap">Success</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col items-center justify-center">
+            <div class="w-full max-w-[450px] bg-white rounded-[2.5rem] p-8 sm:p-12 shadow-xl shadow-blue-900/5 border border-gray-100 text-center">
+                
+                <div class="relative w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-8">
+                    <div class="absolute inset-0 bg-green-100 rounded-full animate-ping opacity-20"></div>
+                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 bg-green-100 rounded-full flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 sm:h-12 sm:w-12 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                </div>
+
+                <h2 class="text-2xl sm:text-3xl font-black text-[#0F172A] mb-4">Payment Successful!</h2>
+                <p class="text-gray-500 text-sm sm:text-base mb-10 leading-relaxed">
+                    Welcome to the elite club. Your <span class="text-[#2563EB] font-bold">ProSync Premium</span> features are now unlocked.
+                </p>
+
+                <div class="space-y-4">
+                    <a href="{% url 'home' %}" class="block w-full py-4 bg-[#2563EB] text-white font-bold rounded-2xl shadow-lg shadow-blue-100 hover:bg-blue-700 transition-all active:scale-95">
+                        Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
