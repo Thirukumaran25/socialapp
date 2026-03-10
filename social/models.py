@@ -100,6 +100,7 @@ class Post(models.Model):
     image = models.ImageField(upload_to='posts/', null=True, blank=True)
     timestamp = models.DateTimeField(auto_now_add=True)
     likes = models.ManyToManyField(User, related_name='liked_posts', blank=True)
+    shares = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ['-timestamp']
@@ -158,3 +159,48 @@ class BillingDetail(models.Model):
 
     def __str__(self):
         return f"{self.full_name} - {self.email}"
+
+
+class InsightfulReaction(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    post = models.ForeignKey(Post, related_name="insightful_reactions", on_delete=models.CASCADE)
+
+    class Meta:
+        unique_together = ('user', 'post')
+
+
+class JobApplication(models.Model):
+    job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="applications")
+    applicant = models.ForeignKey(User, on_delete=models.CASCADE)
+    name = models.CharField(max_length=200)
+    email = models.EmailField()
+    mobile = models.CharField(max_length=15)
+    applied_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("job", "applicant")
+
+    def __str__(self):
+        return f"{self.name} - {self.job.title}"
+    
+class SavedJob(models.Model):
+    job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="saved_jobs")
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    saved_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("job", "user")
+
+    def __str__(self):
+        return f"{self.user} saved {self.job.title}"
+    
+
+class Notification(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sent_notifications")
+    message = models.CharField(max_length=255)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.sender} -> {self.user}"

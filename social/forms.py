@@ -38,7 +38,6 @@ class CustomUserCreationForm(UserCreationForm):
             'class': 'w-full px-4 py-3 rounded-xl border border-gray-200',
             'pattern': '[A-Za-z]+'
         }),
-        help_text='Required. 30 characters or fewer. Letters only.'
     )
     
     password1 = forms.CharField(

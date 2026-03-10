@@ -14,21 +14,41 @@
                         <img src="{{ p.profile_picture.url }}" class="w-16 h-16 rounded-full object-cover">
                     {% else %}
                         <div class="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-xl font-bold text-blue-600">
-                            {{ p.full_name|slice:":1" }}
+                            {% if p.full_name %}
+                                {{ p.full_name }}
+                            {% else %}
+                                {{ user.username}}
+                            {% endif %}
                         </div>
                     {% endif %}
                 </a>
 
                 <div class="flex-1 min-w-0">
                     <a href="{% url 'profile_view' p.pk %}" class="block hover:underline">
-                        <h3 class="text-lg font-bold text-gray-900 truncate">{{ p.full_name }}</h3>
+                        <h3 class="text-lg font-bold text-gray-900 truncate">
+                            {% if p.full_name %}
+                                {{ p.full_name }}
+                            {% else %}
+                                {{ user.username}}
+                            {% endif %}</h3>
                     </a>
                     <p class="text-gray-500 text-sm truncate mb-3">{{ p.headline|default:"UI Developer" }}</p>
                     
                     <button onclick="toggleConnectNetwork('{{ p.pk }}', this)" 
-                        class="px-6 py-1 border-2 border-blue-600 text-blue-600 font-bold rounded-full text-sm hover:bg-blue-600 hover:text-white transition-all active:scale-95">
-                        {% if request.user in p.user.followers.all %}Connected{% else %}Connect{% endif %}
-                    </button>
+                        class="px-6 py-1 border-2 border-blue-600 font-bold rounded-full text-sm transition-all active:scale-95
+                        {% if p.user.id in connections %}
+                        bg-blue-600 text-white
+                        {% else %}
+                        text-blue-600 hover:bg-blue-600 hover:text-white
+                        {% endif %}">
+
+                        {% if p.user.id in connections %}
+                        Connected
+                        {% else %}
+                        Connect
+                        {% endif %}
+
+                        </button>
                 </div>
             </div>
             {% endfor %}

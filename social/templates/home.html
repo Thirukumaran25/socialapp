@@ -93,12 +93,13 @@
                 </div>
 
                 <div class="flex justify-between items-center border-b border-gray-100 pb-3">
-                    <span class="text-sm text-gray-500">
-                        <span class="font-bold text-gray-900">Feed</span>
-                    </span>
-                    <div class="flex gap-1 items-center text-xs text-gray-400">
-                        Sort By: <span class="font-bold text-gray-900">Recent</span>
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"/></svg>
+                    <span class="text-sm text-gray-500 font-bold">Feed</span>
+                    <div class="flex gap-2 items-center text-xs text-gray-400 relative">
+                        Sort By:
+                        <select onchange="window.location.href='?sort=' + this.value" class="text-gray-900 font-bold text-sm border border-gray-200 rounded-lg p-1 focus:outline-none">
+                            <option value="recent" {% if sort_by == 'recent' %}selected{% endif %}>Recent</option>
+                            <option value="popular" {% if sort_by == 'popular' %}selected{% endif %}>Popular</option>
+                        </select>
                     </div>
                 </div>
 
@@ -151,16 +152,24 @@
 
                     <div class="px-6 py-3 flex justify-between items-center text-[12px] text-gray-500 border-b border-gray-50">
                         <div class="flex items-center gap-1">
-                            <span class="flex -space-x-1">
-                                <span class="bg-blue-500 text-white rounded-full p-0.5 border border-white">👍</span>
-                                <span class="bg-orange-500 text-white rounded-full p-0.5 border border-white">💡</span>
+                            <span id="reaction-icons-{{ post.id }}" class="flex -space-x-1">
+                            <span id="like-icon-{{ post.id }}"
+                                class="bg-blue-500 text-white rounded-full p-0.5 border border-white {% if post.total_likes == 0 %}hidden{% endif %}">
+                            👍
                             </span>
-                            <span id="like-count-{{ post.id }}">{{ post.total_likes }} Reactions</span>
+                            <span id="insight-icon-{{ post.id }}"
+                                class="bg-orange-500 text-white rounded-full p-0.5 border border-white {% if post.insightful_reactions.count == 0 %}hidden{% endif %}">
+                            💡
+                            </span>
+                            </span>
+                            <span id="reaction-count-{{ post.id }}">
+                                {{ post.total_likes|add:post.insightful_reactions.count }} Reactions
+                            </span>
                         </div>
                         <div class="flex gap-3">
                             <span>{{ post.comments.count }} comments</span>
                             <span>•</span>
-                            <span>4 shares</span>
+                            <span id="share-count-{{ post.id }}">{{ post.shares }} shares</span>
                         </div>
                     </div>
 
@@ -173,9 +182,19 @@
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
                             Comment
                         </button>
-                        <button class="flex-1 flex items-center justify-center gap-2 py-3 hover:bg-gray-50 rounded-lg transition">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>
+                        <button onclick="toggleInsightful('{{ post.id }}')" id="insightful-btn-{{ post.id }}"
+                            class="flex-1 flex items-center justify-center gap-2 py-3 hover:bg-gray-50 rounded-lg transition">
+
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                            </svg>
+
                             Insightful
+                            <span id="insightful-count-{{ post.id }}" class="text-xs">
+                            {{ post.insightful_reactions.count }}
+                            </span>
+
                         </button>
                         <button onclick="sharePost('{{ post.id }}')" class="flex-1 flex items-center justify-center gap-2 py-3 hover:bg-gray-50 rounded-lg transition">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
@@ -193,6 +212,31 @@
                                 <button onclick="addComment('{{ post.id }}')" class="text-blue-600 text-xs font-bold">Post</button>
                             </div>
                         </div>
+                        {% for comment in post.comments.all %}
+                            <div class="flex gap-2 items-start bg-white p-2 rounded-lg border">
+
+                                <div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center text-[10px] font-bold text-blue-600">
+                                    {{ comment.user.username|slice:":1"|upper }}
+                                </div>
+
+                                <div class="flex-1">
+                                    <p class="text-xs font-semibold text-gray-800">
+                                        {{ comment.user.username }}
+                                    </p>
+
+                                    <p class="text-xs text-gray-600">
+                                        {{ comment.content }}
+                                    </p>
+
+                                    <span class="text-[10px] text-gray-400">
+                                        {{ comment.timestamp|timesince }} ago
+                                    </span>
+                                </div>
+
+                            </div>
+                            {% empty %}
+                            <p class="text-xs text-gray-400">No comments yet</p>
+                            {% endfor %}
                     </div>
                 </div>
                 {% empty %}
@@ -217,8 +261,8 @@
                     <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-5">Suggested Connections</h3>
                     <div class="space-y-6">
                         {% for sug in suggestions %}
+                        <a href="{% url 'profile_view' sug.pk %}">
                         <div class="flex items-center gap-4">
-                            <a href="{% url 'profile_view' sug.pk %}">
                             <div class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center font-bold text-blue-600 text-xl border border-gray-100 shadow-inner">
                                 {% if sug.profile_picture %}
                                     <img src="{{ sug.profile_picture.url }}" class="w-16 h-16 rounded-full object-cover">
@@ -228,16 +272,33 @@
                                     </div>
                                 {% endif %}
                             </div>
-                            </a>
+                            
                             <div>
-                                <h4 class="font-bold text-gray-900 truncate">{{ sug.full_name }}</h4>
+                                <h4 class="font-bold text-gray-900 truncate">  
+                                    {% if sug.full_name %}
+                                        {{ sug.full_name }}
+                                    {% else %}
+                                        {{ user.username}}
+                                    {% endif %}</h4>
                                 <p class="text-gray-500 text-xs mb-2">{{ sug.headline|default:"UI Developer" }}</p>
-                                <button onclick="toggleConnectNetwork('{{ sug.pk }}', this)" 
-                                    class="px-5 py-1 border-2 border-blue-600 text-blue-600 font-bold rounded-full text-xs hover:bg-blue-600 hover:text-white transition-all active:scale-95 shadow-sm">
-                                    {% if request.user in sug.user.followers.all %}Connected{% else %}Connect{% endif %}
-                                </button>
+                                <button onclick="toggleConnectNetwork('{{ p.pk }}', this)" 
+                                    class="px-6 py-1 border-2 border-blue-600 font-bold rounded-full text-sm transition-all active:scale-95
+                                    {% if p.user.id in connections %}
+                                    bg-blue-600 text-white
+                                    {% else %}
+                                    text-blue-600 hover:bg-blue-600 hover:text-white
+                                    {% endif %}">
+
+                                    {% if p.user.id in connections %}
+                                    Connected
+                                    {% else %}
+                                    Connect
+                                    {% endif %}
+
+                                    </button>
                             </div>
                         </div>
+                        </a>
                         {% empty %}
                         <p>No suggestions available</p>
                         
@@ -415,6 +476,51 @@
 </section>
  {% endif %}
 
+
+ <!-- SHARE MODAL -->
+<div id="shareModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50">
+
+<div class="bg-white w-[350px] rounded-2xl shadow-xl p-6">
+
+<h3 class="text-lg font-bold mb-4 text-gray-800">Share Post</h3>
+
+<div class="space-y-3">
+
+<button onclick="copyPostLink()" class="w-full flex items-center gap-3 p-3 hover:bg-gray-100 rounded-lg">
+<i class="fas fa-link text-blue-600"></i>
+<span>Copy Link</span>
+</button>
+
+<button onclick="shareWhatsApp()" class="w-full flex items-center gap-3 p-3 hover:bg-gray-100 rounded-lg">
+<i class="fab fa-whatsapp text-green-500"></i>
+<span>Share to WhatsApp</span>
+</button>
+
+<button onclick="shareTwitter()" class="w-full flex items-center gap-3 p-3 hover:bg-gray-100 rounded-lg">
+<i class="fab fa-twitter text-blue-400"></i>
+<span>Share to Twitter</span>
+</button>
+
+<button onclick="shareLinkedIn()" class="w-full flex items-center gap-3 p-3 hover:bg-gray-100 rounded-lg">
+<i class="fab fa-linkedin text-blue-700"></i>
+<span>Share to LinkedIn</span>
+</button>
+
+<button onclick="shareFacebook()" class="w-full flex items-center gap-3 p-3 hover:bg-gray-100 rounded-lg">
+<i class="fab fa-facebook text-blue-600"></i>
+<span>Share to Facebook</span>
+</button>
+
+</div>
+
+<button onclick="closeShareModal()" class="mt-4 w-full bg-gray-100 hover:bg-gray-200 py-2 rounded-lg text-sm">
+Cancel
+</button>
+
+</div>
+</div>
+
+
 <style>
     @keyframes spin-slow {
         from { transform: rotate(0deg); }
@@ -477,7 +583,6 @@ function submitPost() {
 
 function deletePost(postId) {
     if (!confirm("Are you sure you want to delete this post?")) return;
-
     fetch(`/delete-post/${postId}/`, {
         method: 'POST',
         headers: {
@@ -509,49 +614,192 @@ function getCookie(name) {
     return cookieValue;
 }
 
-function toggleLike(postId) {
-    fetch(`/like/${postId}/`, {
-        method: 'POST',
-        headers: {
-            'X-CSRFToken': getCookie('csrftoken')
+function toggleLike(postId){
+        fetch(`/like/${postId}/`,{
+            method:"POST",
+            headers:{
+            "X-CSRFToken": getCookie("csrftoken")
+            }
+        })
+        .then(res=>res.json())
+        .then(data=>{
+        document.getElementById(`reaction-count-${postId}`).innerText =
+        data.total_reactions + " Reactions";
+
+        const likeIcon = document.getElementById(`like-icon-${postId}`);
+
+        if(data.like_count > 0){
+        likeIcon.classList.remove("hidden");
+        }else{
+        likeIcon.classList.add("hidden");
         }
-    })
-    .then(response => response.json())
-    .then(data => {
-        document.getElementById(`like-count-${postId}`).innerText = data.total_likes;
+
     });
+
 }
 
 function toggleCommentBox(postId) {
     const box = document.getElementById(`comment-box-${postId}`);
-    box.classList.toggle("hidden");
+    if (box.classList.contains("hidden")) {
+        box.classList.remove("hidden");
+    } else {
+        box.classList.add("hidden");
+    }
+
 }
 
 function addComment(postId) {
+
     const input = document.getElementById(`comment-input-${postId}`);
-    const content = input.value;
+    const content = input.value.trim();
+
+    if (!content) {
+        alert("Please write a comment");
+        return;
+    }
 
     fetch(`/comment/${postId}/`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-            'X-CSRFToken': getCookie('csrftoken'),
-            'Content-Type': 'application/x-www-form-urlencoded'
+            "X-CSRFToken": getCookie("csrftoken"),
+            "Content-Type": "application/x-www-form-urlencoded"
         },
-        body: `content=${content}`
+        body: `content=${encodeURIComponent(content)}`
     })
-    .then(response => response.json())
+    .then(res => res.json())
     .then(data => {
+
         if (data.success) {
             input.value = "";
             location.reload();
+
+        } else {
+            alert("Error adding comment.");
         }
-    });
+    })
+    .catch(error => console.error("Error:", error));
 }
 
-function sharePost(postId) {
-    const url = window.location.origin + `/post/${postId}/`;
+
+let currentPostId = null;
+
+function sharePost(postId){
+    fetch(`/share/${postId}/`,{
+        method:"POST",
+        headers:{
+        "X-CSRFToken": getCookie("csrftoken")
+        }
+    })
+    .then(res=>res.json())
+    .then(data=>{
+
+    if(data.success){
+        document.getElementById(`share-count-${postId}`).innerText =
+        data.shares + " shares";
+    }
+    });
+    openShareModal(postId);
+}
+
+function openShareModal(postId) {
+    currentPostId = postId;
+        document.getElementById("shareModal").classList.remove("hidden");
+        document.getElementById("shareModal").classList.add("flex");
+}
+
+function closeShareModal() {
+    document.getElementById("shareModal").classList.add("hidden");
+}
+
+function getPostUrl() {
+    return window.location.origin + `/post/${currentPostId}/`;
+}
+
+function copyPostLink() {
+    const url = getPostUrl();
     navigator.clipboard.writeText(url);
-    alert("Post link copied to clipboard!");
+    alert("Post link copied!");
+    closeShareModal();
+}
+
+function shareWhatsApp() {
+    const url = getPostUrl();
+    window.open(`https://wa.me/?text=${url}`, "_blank");
+}
+
+function shareTwitter() {
+    const url = getPostUrl();
+    window.open(`https://twitter.com/intent/tweet?url=${url}`, "_blank");
+}
+
+function shareLinkedIn() {
+    const url = getPostUrl();
+    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}`, "_blank");
+}
+
+function shareFacebook() {
+    const url = getPostUrl();
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, "_blank");
+}
+
+window.onclick = function(e){
+    const modal = document.getElementById("shareModal");
+    if(e.target === modal){
+    closeShareModal();
+    }
+}
+
+
+function toggleInsightful(postId){
+        fetch(`/insightful/${postId}/`,{
+            method:"POST",
+            headers:{
+            "X-CSRFToken": getCookie("csrftoken")
+            }
+        })
+        .then(res=>res.json())
+        .then(data=>{
+        document.getElementById(`reaction-count-${postId}`).innerText =
+        data.total_reactions + " Reactions";
+
+        const insightIcon = document.getElementById(`insight-icon-${postId}`);
+
+        if(data.insightful_count > 0){
+        insightIcon.classList.remove("hidden");
+        }else{
+        insightIcon.classList.add("hidden");
+        }
+
+    });
+
+}
+
+function toggleConnectNetwork(profileId, btn) {
+    fetch(`/profile/${profileId}/connect/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}"
+        }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+
+            if (data.connected) {
+                btn.innerText = "Connected";
+
+                btn.classList.remove("text-blue-600", "hover:bg-blue-600", "hover:text-white");
+                btn.classList.add("bg-blue-600", "text-white");
+
+            } else {
+                btn.innerText = "Connect";
+
+                btn.classList.remove("bg-blue-600", "text-white");
+                btn.classList.add("text-blue-600");
+            }
+
+        }
+    });
 }
 </script>
 

@@ -20,6 +20,11 @@ urlpatterns = [
     path('job/suggestions/', job_suggestions, name='job_suggestions'),
     path('post/<int:pk>/', post_detail_view, name='post_detail'),
     path('jobs/post/', post_job_view, name='post_job'),
+    path("apply-job/<int:job_id>/", apply_job, name="apply_job"),
+    path("save-job/<int:job_id>/", save_job, name="save_job"),
+    path('job-detail/<int:job_id>/', job_detail_json, name='job_detail_json'),
+
+    path("notifications/", notifications, name="notifications"),
 
     path('network/', network, name='network'),
     path('profile/', profile, name='profile'),
@@ -34,6 +39,9 @@ urlpatterns = [
     path('delete-post/<int:post_id>/', delete_post_ajax, name='delete_post_ajax'),
     path('like/<int:post_id>/', toggle_like, name='toggle_like'),
     path('comment/<int:post_id>/', add_comment, name='add_comment'),
+    path("insightful/<int:post_id>/", toggle_insightful, name="toggle_insightful"),
+    path("share/<int:post_id>/", increase_share, name="increase_share"),
+
     path('profile/<int:pk>/update/', update_profile_ajax, name='profile_update_ajax'),
     path('profile/<int:pk>/save-experience/', save_experience_ajax, name='save_experience_ajax'),
     path('profile/<int:pk>/add-experience/', add_experience_ajax, name='add_experience_ajax'),

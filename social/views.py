@@ -9,7 +9,7 @@ from .forms import *
 from django.contrib.auth import login as auth_login, authenticate
 from django.contrib.auth.forms import UserCreationForm
 from datetime import datetime
-from django.db.models import Q, Max
+from django.db.models import Q, Max, Count
 import razorpay
 from django.conf import settings
 from django.views.decorators.csrf import csrf_exempt
@@ -122,8 +122,8 @@ def payment_success(request):
 
     try:
         client.utility.verify_payment_signature(params_dict)
-        profile = request.user.professionalprofile
-        profile.is_premium = True 
+        profile, created = ProfessionalProfile.objects.get_or_create(user=request.user)
+        profile.is_premium = True
         profile.save()
         return render(request, 'payment_status.html', {'status': 'Success!', 'message': 'Payment Verified. Premium Activated.'})
     except Exception as e:
@@ -146,7 +146,9 @@ def job(request):
 
     # Filters
     if query:
-        jobs = jobs.filter(title__icontains=query)
+        jobs = jobs.filter(
+            Q(title__icontains=query) | Q(company_name__icontains=query)
+        )
     if job_type_filter:
         jobs = jobs.filter(job_type=job_type_filter)
     if remote_filter:
@@ -154,7 +156,6 @@ def job(request):
     if location_filter:
         jobs = jobs.filter(location__icontains=location_filter)
     if salary_filter:
-        # Customize salary filtering according to your model
         if salary_filter == "<50k":
             jobs = jobs.filter(salary_range__lt=50000)
         elif salary_filter == "50k-100k":
@@ -170,6 +171,24 @@ def job(request):
 
     jobs = jobs.order_by('-created_at')
 
+
+    if request.user.is_authenticated:
+        applied_jobs = JobApplication.objects.filter(
+            applicant=request.user
+        ).values_list("job_id", flat=True)
+
+        saved_jobs = SavedJob.objects.filter(
+            user=request.user
+        ).values_list("job_id", flat=True)
+
+        for job in jobs:
+            job.applied = job.id in applied_jobs
+            job.saved = job.id in saved_jobs
+    else:
+        for job in jobs:
+            job.applied = False
+            job.saved = False
+
     context = {
         'jobs': jobs,
         'query': query,
@@ -184,12 +203,42 @@ def job(request):
     }
     return render(request, 'job.html', context)
 
+@login_required
+def apply_job(request, job_id):
+
+    if request.method == "POST":
+        data = json.loads(request.body)
+        job = get_object_or_404(Job, id=job_id)
+        JobApplication.objects.get_or_create(
+            job=job,
+            applicant=request.user,
+            defaults={
+                "name": data["name"],
+                "email": data["email"],
+                "mobile": data["mobile"]
+            }
+        )
+        return JsonResponse({"success": True})
+    return JsonResponse({"success": False})
+
+@login_required
+def save_job(request, job_id):
+    if request.method == "POST":
+        job = get_object_or_404(Job, id=job_id)
+        SavedJob.objects.get_or_create(
+            job=job,
+            user=request.user
+        )
+        return JsonResponse({"success": True})
+    return JsonResponse({"success": False})
+
+
 def job_suggestions(request):
     q = request.GET.get('q', '').strip()
     suggestions = []
 
     if q:
-        jobs = Job.objects.filter(title__icontains=q)[:5] 
+        jobs = Job.objects.filter(title__icontains=q)[:3] 
         suggestions = list(jobs.values_list('title', flat=True))
 
     return JsonResponse({'suggestions': suggestions})
@@ -202,15 +251,36 @@ def post_detail_view(request, pk):
         'comments': comments
     })
 
+
+@login_required
+def job_detail_json(request, job_id):
+    job = get_object_or_404(Job, id=job_id)
+    
+    applied = JobApplication.objects.filter(applicant=request.user, job=job).exists()
+    saved = SavedJob.objects.filter(user=request.user, job=job).exists()
+    
+    return JsonResponse({
+        "id": job.id,
+        "title": job.title,
+        "company_name": job.company_name,
+        "location": job.location,
+        "salary_range": job.salary_range,
+        "description": job.description,
+        "requirements": job.requirements,
+        "applied": applied,
+        "saved": saved
+    })
+
+
 @login_required
 def post_job_view(request):
     if request.method == "POST":
         Job.objects.create(
             title=request.POST.get('title'),
-            company_name=request.POST.get('company'),
+            company_name=request.POST.get('company_name'),
             location=request.POST.get('location'),
             job_type=request.POST.get('job_type'),
-            salary_range=request.POST.get('salary'),
+            salary_range=request.POST.get('salary_range'),
             description=request.POST.get('description'),
             requirements=request.POST.get('requirements'),
             posted_by=request.user
@@ -223,10 +293,10 @@ def message(request, pk):
     return render(request,'message.html',{'profile':profile,})
 
 
+@login_required
 def profile(request, pk=None):
     if not pk:
-        if not request.user.is_authenticated:
-            return redirect('login')
+        # This is safe now because login_required ensures user is logged in
         profile, created = ProfessionalProfile.objects.get_or_create(user=request.user)
         return redirect('profile_view', pk=profile.pk)
 
@@ -236,11 +306,14 @@ def profile(request, pk=None):
     is_connected = False
     if request.user.is_authenticated:
         is_connected = Connection.objects.filter(follower=request.user, following=profile.user).exists()
-    
+
+    is_premium = profile.is_premium if profile else False
+
     return render(request, 'profile.html', {
         'profile': profile,
         'form': form,
         'is_connected': is_connected,
+        'is_premium': is_premium,
     })
 
 
@@ -485,12 +558,15 @@ def network(request):
         user=request.user
     ).select_related('user').prefetch_related('user__followers')
 
+    connections = Connection.objects.filter(follower=request.user).values_list('following_id', flat=True)
+
     return render(request, 'network.html', {
         'profiles': profiles,
+        "connections": connections,
     })
 
 
-
+@login_required
 @login_required
 def toggle_connection_ajax(request, pk):
     if request.method != "POST":
@@ -517,11 +593,32 @@ def toggle_connection_ajax(request, pk):
         )
         connected = True
 
+        # 🔔 CREATE NOTIFICATION
+        Notification.objects.create(
+            user=target_user,
+            sender=request.user,
+            message=f"{request.user.username} connected with you."
+        )
+
     return JsonResponse({
         'success': True,
         'connected': connected
     })
 
+
+@login_required
+def notifications(request):
+    notifications = request.user.notifications.order_by('-created_at')
+
+    unread_notifications = notifications.filter(is_read=False)
+    notification_count = unread_notifications.count()
+
+    unread_notifications.update(is_read=True)
+
+    return render(request, "notifications.html", {
+        "notifications": notifications,
+        "notification_count": notification_count
+    })
 
 @login_required
 def inbox_view(request):
@@ -596,24 +693,34 @@ def home(request):
             return JsonResponse({'success': False}, status=400)
         else:
             return JsonResponse({'success': False, 'error': 'Login required'}, status=403)
-        
-    posts = Post.objects.all().order_by('-timestamp')
+    
+    sort_by = request.GET.get('sort', 'recent')
+    if sort_by == 'popular':
+        posts = Post.objects.all().annotate(like_count=Count('likes')).order_by('-like_count', '-timestamp')
+    else: 
+        posts = Post.objects.all().order_by('-timestamp')
 
+
+    context = {}
     if request.user.is_authenticated:
         profile, created = ProfessionalProfile.objects.get_or_create(user=request.user)
         following_ids = request.user.following.values_list('following_id', flat=True)
         suggestions = ProfessionalProfile.objects.exclude(user=request.user).exclude(user_id__in=following_ids)[:5]
         is_connected = Connection.objects.filter(follower=request.user, following=profile.user).exists()
 
-        context = {
+        context.update({
             'profile': profile,
             'posts': posts,
             'suggestions': suggestions,
-            'is_connected':is_connected,
-        }
-        return render(request, 'home.html', context)
+            'is_connected': is_connected,
+            'sort_by': sort_by,
+        })
     else:
-        return render(request, 'home.html')
+        context['posts'] = posts
+        context['sort_by'] = sort_by
+
+    return render(request, 'home.html', context)
+
 
 @login_required
 def create_post_ajax(request):
@@ -655,8 +762,10 @@ def toggle_like(request, post_id):
         liked = True
 
     return JsonResponse({
-        'liked': liked,
-        'total_likes': post.total_likes()
+        "success": True,
+        "like_count": post.likes.count(),
+        "insightful_count": post.insightful_reactions.count(),
+        "total_reactions": post.likes.count() + post.insightful_reactions.count()
     })
 
 @login_required
@@ -665,22 +774,57 @@ def add_comment(request, post_id):
         post = get_object_or_404(Post, id=post_id)
         content = request.POST.get("content")
 
-        if content:
-            comment = Comment.objects.create(
-                post=post,
-                user=request.user,
-                content=content
-            )
+        comment = Comment.objects.create(
+            post=post,
+            user=request.user,
+            content=content
+        )
 
-            return JsonResponse({
-                'success': True,
-                'comment': comment.content,
-                'user': request.user.username,
-                'timestamp': comment.timestamp.strftime("%b %d")
-            })
+        return JsonResponse({
+            "success": True,
+            "username": request.user.username,
+            "content": comment.content
+        })
 
-    return JsonResponse({'success': False})
+    return JsonResponse({"success": False})
 
+@login_required
+def toggle_insightful(request, post_id):
+
+    post = get_object_or_404(Post, id=post_id)
+
+    reaction = InsightfulReaction.objects.filter(
+        user=request.user,
+        post=post
+    ).first()
+
+    if reaction:
+        reaction.delete()
+        reacted = False
+    else:
+        InsightfulReaction.objects.create(user=request.user, post=post)
+        reacted = True
+
+    count = post.insightful_reactions.count()
+
+    return JsonResponse({
+        "success": True,
+        "like_count": post.likes.count(),
+        "insightful_count": post.insightful_reactions.count(),
+        "total_reactions": post.likes.count() + post.insightful_reactions.count()
+    })
+
+def increase_share(request, post_id):
+    if request.method == "POST":
+        post = get_object_or_404(Post, id=post_id)
+        post.shares += 1
+        post.save()
+        return JsonResponse({
+            "success": True,
+            "shares": post.shares
+        })
+
+    return JsonResponse({"success": False})
 
 def search_results(request):
     query = request.GET.get('q')

@@ -88,7 +88,6 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 </style>
 
-    <!-- Main Content -->
     <div class="max-w-[1440px] mx-auto px-6 py-8">
         <div class="grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-8 items-start">
 
@@ -102,14 +101,14 @@
                 <div class="space-y-4">
                     <div class="flex justify-between items-center px-2 mb-2">
                         <h2 class="text-[11px] font-black text-gray-400 uppercase tracking-widest">Recommended Jobs</h2>
-                        <span class="text-[11px] text-blue-600 font-bold cursor-pointer">Sort: Newest</span>
+                        
                     </div>
 
                     {% if jobs %}
                         {% for job in jobs %}
-                        <div class="group bg-white p-6 rounded-[28px] border-2 {% if forloop.first %}border-blue-500 shadow-blue-50{% else %}border-transparent{% endif %} hover:border-blue-200 shadow-sm cursor-pointer transition-all duration-300"
+                        <div class="group bg-white p-2 rounded-[28px] border-2 {% if forloop.first %}border-blue-500 shadow-blue-50{% else %}border-transparent{% endif %} hover:border-blue-200 shadow-sm cursor-pointer transition-all duration-300"
                              onclick="showJobDetail('{{ job.id }}')">
-                            <div class="flex gap-5">
+                            <div class="flex gap-2">
                                 <div class="w-16 h-16 bg-gray-50 rounded-2xl flex items-center justify-center font-bold text-blue-600 text-2xl border border-gray-100 group-hover:bg-blue-50">
                                     {{ job.company_name|slice:":1"|upper }}
                                 </div>
@@ -141,42 +140,147 @@
                 </div>
             </div>
 
-            <!-- Right Sidebar -->
-            <div class="hidden lg:block sticky top-32">
-                {% if jobs %}
-                {% with featured=jobs.0 %}
-                <div class="bg-white border border-gray-500 rounded-xl border border-gray-100 shadow-2xl shadow-gray-200/40 overflow-hidden">
-                    <div class="p-2  bg-gradient-to-b from-white to-gray-50/30">
-                        <div class="flex justify-between items-start">
-                            <div class="flex gap-8">
-                                <div class="w-24 h-24 bg-blue-100 rounded-[32px] flex items-center justify-center text-blue-600 text-4xl font-bold shadow-xl border border-gray-50">
-                                    {{ featured.company_name|slice:":1"|upper }}
-                                </div>
-                                <div>
-                                    <h2 class="text-3xl font-black text-gray-900 mb-3 tracking-tight">{{ featured.title }}</h2>
-                                    <p class="text-blue-600 font-bold text-xl mb-4">{{ featured.company_name }}</p>
-                                    <div class="flex items-center gap-6 text-gray-500 text-sm font-medium">
-                                        <span class="flex items-center gap-2">📍 {{ featured.location }}</span>
-                                        <span class="flex items-center gap-2">💰 {{ featured.salary_range|default:"Competitive" }}</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex flex-col gap-3">
-                                <button class="bg-blue-600 text-white px-10 py-4 rounded-2xl font-bold text-sm shadow-xl shadow-blue-200 hover:bg-blue-700 transition-all active:scale-95">
-                                    Easy Apply ⚡
-                                </button>
-                                <button class="bg-white border-2 border-gray-100 text-gray-600 px-10 py-3 rounded-2xl font-bold text-sm hover:bg-gray-50 transition-all">
-                                    Save Job
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+<!-- Right Sidebar -->
+<div id="jobDetailSidebar" class="hidden lg:block sticky top-32">
+    {% if jobs %}
+    {% with featured=jobs.0 %}
+    <div id="jobDetailContent" class="bg-white border border-gray-100 rounded-xl shadow-2xl overflow-hidden p-4">
+        <div class="flex gap-6">
+            <div class="w-24 h-24 bg-blue-100 rounded-[32px] flex items-center justify-center text-blue-600 text-4xl font-bold shadow-xl border border-gray-50">
+                {{ featured.company_name|slice:":1"|upper }}
+            </div>
+            <div class="flex-1">
+                <div>
+                <h2 class="text-2xl font-bold text-gray-900">{{ featured.title }}</h2>
+                <p class="text-blue-600 font-bold text-lg">{{ featured.company_name }}</p>
+                <div class="flex gap-6 text-gray-500 text-sm mt-2">
+                    <span>📍 {{ featured.location }}</span>
+                    <span>💰 {{ featured.salary_range|default:"Competitive" }}</span>
                 </div>
-                {% endwith %}
-                {% endif %}
+                </div>
+                <div class="mt-4 flex gap-4">
+                    {% if featured.applied %}
+                    <button class="bg-green-600 text-white px-6 py-2 rounded-xl font-bold">Applied ✓</button>
+                    {% else %}
+                    <button id="apply-btn-{{ featured.id }}" onclick="openApplyModal('{{ featured.id }}')" class="bg-blue-600 text-white px-6 py-2 rounded-xl font-bold">Easy Apply ⚡</button>
+                    {% endif %}
+                    {% if featured.saved %}
+                    <button class="bg-green-600 text-white px-4 py-2 rounded-xl font-semibold">Saved ✓</button>
+                    {% else %}
+                    <button id="save-btn-{{ featured.id }}" onclick="saveJob('{{ featured.id }}')" class="bg-gray-200 px-4 py-2 rounded-xl font-semibold">💾 Save</button>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </div>
+    {% endwith %}
+    {% endif %}
+</div>
+        </div>
+    </div>
+</div>
+
+<!-- APPLY MODAL -->
+
+<div id="applyModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm hidden items-center justify-center z-50">
+
+<div class="bg-white w-[420px] rounded-2xl p-8 shadow-2xl relative">
+
+<button onclick="closeApplyModal()" class="absolute top-4 right-4 text-gray-400 hover:text-black">
+✕
+</button>
+
+<h2 class="text-xl font-bold mb-6">Quick Apply</h2>
+
+<form id="applyForm">
+
+<input type="hidden" id="job_id">
+
+<div class="space-y-4">
+
+<input
+type="text"
+id="apply_name"
+placeholder="Full Name"
+class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+required
+>
+
+<input
+type="email"
+id="apply_email"
+placeholder="Email Address"
+class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+required
+>
+
+<input
+type="text"
+id="apply_mobile"
+placeholder="Mobile Number"
+class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+required
+>
+
+</div>
+
+<button
+type="submit"
+class="w-full mt-6 bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition">
+Submit Application
+</button>
+
+</form>
+
+</div>
+</div>
+
+
+<div id="jobModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+
+<div class="bg-white w-[600px] rounded-2xl p-6 shadow-2xl">
+
+<div class="flex justify-between mb-4">
+<h2 class="text-lg font-bold">Create Job Post</h2>
+<button onclick="toggleJobModal(false)">✕</button>
+</div>
+
+<form method="POST" action="{% url 'post_job' %}" enctype="multipart/form-data">
+{% csrf_token %}
+
+<input type="text" name="title" placeholder="Job Title"
+class="w-full border p-2 mb-3 rounded">
+
+<input type="text" name="company_name" placeholder="Company Name"
+class="w-full border p-2 mb-3 rounded">
+
+<input type="text" name="location" placeholder="Location"
+class="w-full border p-2 mb-3 rounded">
+
+<select name="job_type" class="w-full border p-2 mb-3 rounded">
+<option value="Full-time">Full-time</option>
+<option value="Part-time">Part-time</option>
+<option value="Remote">Remote</option>
+<option value="Contract">Contract</option>
+</select>
+
+<input type="text" name="salary_range" placeholder="Salary Range"
+class="w-full border p-2 mb-3 rounded">
+
+<textarea name="requirements" placeholder="Requirements (one per line)"
+class="w-full border p-2 mb-3 rounded"></textarea>
+
+<textarea name="description" placeholder="Job Description"
+class="w-full border p-2 mb-3 rounded"></textarea>
+
+<button type="submit"
+class="w-full bg-blue-600 text-white py-2 rounded-lg">
+Post Job
+</button>
+
+</form>
+
+</div>
 </div>
 
 <style>
@@ -240,5 +344,152 @@ document.addEventListener('click', e => {
         suggestionsList.classList.add('hidden');
     }
 });
+
+function getCookie(name) {
+let cookieValue = null;
+
+if (document.cookie && document.cookie !== '') {
+const cookies = document.cookie.split(';');
+
+for (let i = 0; i < cookies.length; i++) {
+const cookie = cookies[i].trim();
+
+if (cookie.substring(0, name.length + 1) === (name + '=')) {
+cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+break;
+}
+}
+}
+
+return cookieValue;
+}
+
+function openApplyModal(jobId){
+
+document.getElementById("applyModal").classList.remove("hidden");
+document.getElementById("applyModal").classList.add("flex");
+
+document.getElementById("job_id").value = jobId;
+
+}
+
+function closeApplyModal(){
+
+document.getElementById("applyModal").classList.add("hidden");
+
+}
+
+document.getElementById("applyForm").addEventListener("submit", function(e){
+
+e.preventDefault();
+
+const jobId = document.getElementById("job_id").value;
+const name = document.getElementById("apply_name").value;
+const email = document.getElementById("apply_email").value;
+const mobile = document.getElementById("apply_mobile").value;
+
+fetch(`/apply-job/${jobId}/`, {
+method: "POST",
+headers: {
+"Content-Type": "application/json",
+"X-CSRFToken": getCookie("csrftoken")
+},
+body: JSON.stringify({
+name: name,
+email: email,
+mobile: mobile
+})
+})
+.then(response => response.json())
+.then(data => {
+
+if(data.success){
+
+closeApplyModal();
+
+/* CHANGE BUTTON */
+
+const btn = document.getElementById(`apply-btn-${jobId}`);
+
+btn.innerHTML = "Applied ✓";
+btn.classList.remove("bg-blue-600");
+btn.classList.add("bg-green-600");
+
+btn.onclick = null;
+
+}
+
+});
+
+});
+
+
+function saveJob(jobId){
+
+console.log("JOB ID:", jobId);  // debug
+
+fetch(`/save-job/${jobId}/`,{
+method:"POST",
+headers:{
+"X-CSRFToken": getCookie("csrftoken")
+}
+})
+.then(res=>res.json())
+.then(data=>{
+
+if(data.success){
+
+const btn = document.getElementById(`save-btn-${jobId}`);
+
+btn.innerHTML="Saved ✓";
+btn.classList.add("bg-green-600","text-white");
+
+}
+
+})
+
+}
+
+function showJobDetail(jobId) {
+    fetch(`/job-detail/${jobId}/`)  // you need a Django view returning JSON for job details
+        .then(res => res.json())
+        .then(job => {
+            const sidebar = document.getElementById("jobDetailSidebar");
+            sidebar.classList.remove("hidden");
+
+            const content = document.getElementById("jobDetailContent");
+            content.innerHTML = `
+                <div class="flex gap-6">
+                    <div class="w-24 h-24 bg-blue-100 rounded-[32px] flex items-center justify-center text-blue-600 text-4xl font-bold shadow-xl border border-gray-50">
+                        ${job.company_name.charAt(0).toUpperCase()}
+                    </div>
+                    <div class="flex-1">
+                        <h2 class="text-2xl font-bold text-gray-900">${job.title}</h2>
+                        <p class="text-blue-600 font-bold text-lg">${job.company_name}</p>
+                        <div class="flex gap-6 text-gray-500 text-sm mt-2">
+                            <span>📍 ${job.location}</span>
+                            <span>💰 ${job.salary_range || "Competitive"}</span>
+                        </div>
+                        <div class="mt-4 flex gap-4">
+                            ${job.applied ? 
+                                `<button class="bg-green-600 text-white px-6 py-2 rounded-xl font-bold">Applied ✓</button>` :
+                                `<button id="apply-btn-${job.id}" onclick="openApplyModal('${job.id}')" class="bg-blue-600 text-white px-6 py-2 rounded-xl font-bold">Easy Apply ⚡</button>`
+                            }
+                            ${job.saved ? 
+                                `<button class="bg-green-600 text-white px-4 py-2 rounded-xl font-semibold">Saved ✓</button>` :
+                                `<button id="save-btn-${job.id}" onclick="saveJob('${job.id}')" class="bg-gray-200 px-4 py-2 rounded-xl font-semibold">💾 Save</button>`
+                            }
+                        </div>
+                        <div class="mt-4 text-gray-700 text-sm">
+                            <h3 class="font-bold mb-1">Description:</h3>
+                            <p>${job.description}</p>
+                            <h3 class="font-bold mt-2 mb-1">Requirements:</h3>
+                            <p>${job.requirements}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+}
 </script>
 {% endblock %}
